@@ -301,7 +301,36 @@ gtkwave --version
 # Expected output similar to: GTKWave Analyzer version XXX
 ```
 
-### 5.2 解压与运行 Verilog-Quiz-System / Extracting and Running Verilog-Quiz-System
+### 5.2 配置 xdg-open/ Configuring xdg-open 
+
+Verilog Quiz System 在"打开文件夹"时会调用系统命令 `xdg-open`，但 WSL 的 Ubuntu 默认没有它（直接安装 `xdg-utils` 也无法在没有桌面环境的 WSL 下正常工作）。因此需要手动创建一个名为 `xdg-open` 的小脚本，把打开请求转发给 Windows 资源管理器（`wslpath` 与 `explorer.exe` 均为 WSL 自带功能，**无需安装任何软件包**）。
+
+Verilog Quiz System calls the system command `xdg-open` when "opening a folder", but WSL's Ubuntu does not have it by default (installing `xdg-utils` directly would not work either, since it cannot function properly under WSL without a desktop environment). Therefore, you need to manually create a small script named `xdg-open` that forwards the open request to Windows Explorer (`wslpath` and `explorer.exe` are built into WSL, so **no packages need to be installed**).
+
+⚠️ **这是一次性的必做步骤**，否则软件内打开文件夹的功能会报错 `Cannot open directory: No such file or directory: 'xdg-open'`。
+⚠️ **This is a one-time mandatory step**; otherwise, the "open folder" feature will report the error `Cannot open directory: No such file or directory: 'xdg-open'`.
+
+```bash
+# 创建 xdg-open 转发脚本 / Create the xdg-open forwarding script
+sudo tee /usr/local/bin/xdg-open << 'EOF'
+#!/bin/sh
+p="$1"
+case "$p" in
+  /*) ;;
+  *) p="$PWD/$p" ;;
+esac
+exec explorer.exe "$(wslpath -w "$p")"
+EOF
+
+# 添加执行权限 / Add execute permission
+sudo chmod +x /usr/local/bin/xdg-open
+```
+
+配置完成后，软件内打开文件夹时会在 Windows 资源管理器中弹出对应目录（WSL 内的路径会自动转换为 `\\wsl.localhost\...` 形式）。
+
+After configuration, when the software opens a folder, the corresponding directory will pop up in Windows Explorer (paths inside WSL are automatically converted to the `\\wsl.localhost\...` form).
+
+### 5.3 解压与运行 Verilog-Quiz-System / Extracting and Running Verilog-Quiz-System
 
 1. 确认已按第 3.1 节的方法把 `verilog-quiz-linux.zip` 复制到了 WSL 的 `~/Downloads`（Confirm that you have copied `verilog-quiz-linux.zip` to `~/Downloads` in WSL as described in Section 3.1）。
 2. 解压文件（Extract the file）：
@@ -520,32 +549,19 @@ sudo apt update
 sudo apt install -y zenity
 ```
 
-### Q7: Verilog Quiz System 打开文件夹时报错 `Cannot open directory: No such file or directory: 'xdg-open'`
+### Q7: 程序启动后任务栏出现新图标，但窗口不显示
 
-**原因 / Cause**：Verilog Quiz System 打开文件夹时会调用系统命令 `xdg-open`，而 WSL 的 Ubuntu 默认未安装它。
-Verilog Quiz System calls the system command `xdg-open` to open folders, which is not installed in WSL's Ubuntu by default.
+**原因 / Cause**：WSLg 偶发的显示异常——程序进程已在运行，但窗口未能正常呈现。
+An occasional WSLg display glitch — the program process is already running, but its window fails to appear.
 
-**解决 / Solution**：无需安装任何软件包。创建一个名为 `xdg-open` 的小脚本，把打开请求转发给 Windows 资源管理器即可（`wslpath` 与 `explorer.exe` 是 WSL 自带的功能）：
-No packages need to be installed. Simply create a small script named `xdg-open` that forwards the open request to Windows Explorer (`wslpath` and `explorer.exe` are built into WSL):
+**解决 / Solution**：在 PowerShell 中关闭所有 WSL 实例，然后重新打开 Ubuntu 并再次启动程序（Shut down all WSL instances in PowerShell, then reopen Ubuntu and launch the program again）：
 
-```bash
-# 创建 xdg-open 转发脚本 / Create the xdg-open forwarding script
-sudo tee /usr/local/bin/xdg-open << 'EOF'
-#!/bin/sh
-p="$1"
-case "$p" in
-  /*) ;;
-  *) p="$PWD/$p" ;;
-esac
-exec explorer.exe "$(wslpath -w "$p")"
-EOF
-
-# 添加执行权限 / Add execute permission
-sudo chmod +x /usr/local/bin/xdg-open
+```powershell
+wsl --shutdown
 ```
 
-之后重新运行 `./verilog-quiz-system`，点击打开文件夹就会在 Windows 资源管理器中弹出对应目录（WSL 内的路径会自动转换为 `\\wsl.localhost\...` 形式）。
-Then rerun `./verilog-quiz-system`; clicking "open folder" will pop up the corresponding directory in Windows Explorer (paths inside WSL are automatically converted to the `\\wsl.localhost\...` form).
+> ⚠️ `wsl --shutdown` 会关闭所有正在运行的 WSL 程序和终端，请先保存好正在编辑的文件。
+> ⚠️ `wsl --shutdown` closes all running WSL programs and terminals; please save any files you are editing first.
 
 ---
 
