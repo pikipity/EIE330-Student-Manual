@@ -287,13 +287,6 @@ sudo apt-get install -y iverilog
 sudo apt-get install -y gtkwave
 ```
 
-**3. 安装 zenity（图形对话框工具，软件内选择文件/文件夹的功能依赖它）/ Installing zenity (GUI dialog tool, required by the file/folder picking features)**
-
-```bash
-# 安装 zenity / Install zenity
-sudo apt-get install -y zenity
-```
-
 **验证安装 / Verification：**
 
 ```bash
@@ -516,8 +509,8 @@ passwd student
 
 ### Q6: 点击"选择文件夹"按钮时报错 `Couldn't find the executable zenity in the path`
 
-**原因 / Cause**：Verilog Quiz System 和 VGA Simulator 的图形界面基于 Flutter 构建，其文件/文件夹选择对话框依赖系统外部程序 `zenity`，而 WSL 的 Ubuntu 默认未安装。
-The GUIs of Verilog Quiz System and VGA Simulator are built with Flutter, whose file/folder picker dialog relies on the external system program `zenity`, which is not installed in WSL's Ubuntu by default.
+**原因 / Cause**：VGA Simulator 的图形界面基于 Flutter 构建，其文件/文件夹选择对话框依赖系统外部程序 `zenity`，而 WSL 的 Ubuntu 默认未安装。
+The GUI of VGA Simulator is built with Flutter, whose file/folder picker dialog relies on the external system program `zenity`, which is not installed in WSL's Ubuntu by default.
 
 **解决 / Solution**：
 
@@ -526,6 +519,33 @@ The GUIs of Verilog Quiz System and VGA Simulator are built with Flutter, whose 
 sudo apt update
 sudo apt install -y zenity
 ```
+
+### Q7: Verilog Quiz System 打开文件夹时报错 `Cannot open directory: No such file or directory: 'xdg-open'`
+
+**原因 / Cause**：Verilog Quiz System 打开文件夹时会调用系统命令 `xdg-open`，而 WSL 的 Ubuntu 默认未安装它。
+Verilog Quiz System calls the system command `xdg-open` to open folders, which is not installed in WSL's Ubuntu by default.
+
+**解决 / Solution**：无需安装任何软件包。创建一个名为 `xdg-open` 的小脚本，把打开请求转发给 Windows 资源管理器即可（`wslpath` 与 `explorer.exe` 是 WSL 自带的功能）：
+No packages need to be installed. Simply create a small script named `xdg-open` that forwards the open request to Windows Explorer (`wslpath` and `explorer.exe` are built into WSL):
+
+```bash
+# 创建 xdg-open 转发脚本 / Create the xdg-open forwarding script
+sudo tee /usr/local/bin/xdg-open << 'EOF'
+#!/bin/sh
+p="$1"
+case "$p" in
+  /*) ;;
+  *) p="$PWD/$p" ;;
+esac
+exec explorer.exe "$(wslpath -w "$p")"
+EOF
+
+# 添加执行权限 / Add execute permission
+sudo chmod +x /usr/local/bin/xdg-open
+```
+
+之后重新运行 `./verilog-quiz-system`，点击打开文件夹就会在 Windows 资源管理器中弹出对应目录（WSL 内的路径会自动转换为 `\\wsl.localhost\...` 形式）。
+Then rerun `./verilog-quiz-system`; clicking "open folder" will pop up the corresponding directory in Windows Explorer (paths inside WSL are automatically converted to the `\\wsl.localhost\...` form).
 
 ---
 
