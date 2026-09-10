@@ -11,6 +11,7 @@
 | 文档 / Document | 目标读者 / Target Audience | 内容说明 / Description |
 |----------------|--------------------------|----------------------|
 | [`Setup-Guide-Windows.md`](Setup-Guide-Windows.md) | Windows 用户 / Windows users | 在 VirtualBox 上安装 Ubuntu 22.04 AMD64 Desktop，并配置课程所需的全部软件环境。/ Install Ubuntu 22.04 AMD64 Desktop on VirtualBox and configure all required course software. |
+| [`Setup-Guide-Windows-WSL.md`](Setup-Guide-Windows-WSL.md) | Windows 用户 / Windows users | 通过 WSL2 安装 Ubuntu 22.04（无需 VirtualBox），并配置课程所需的全部软件环境。/ Install Ubuntu 22.04 via WSL2 (no VirtualBox needed) and configure all required course software. |
 | [`Setup-Guide-Mac-MChip.md`](Setup-Guide-Mac-MChip.md) | Mac (M1/M2/M3/M4) 用户 / Mac (Apple Silicon) users | 在 VirtualBox 上安装 Ubuntu 24.04 ARM64 Server，配置图形界面，并安装课程所需的全部软件环境。/ Install Ubuntu 24.04 ARM64 Server on VirtualBox, set up a graphical desktop, and configure all required course software. |
 | [`Linux-Basics.md`](Linux-Basics.md) | 全体学生 / All students | 课程所需的最低 Linux 命令行知识，包括终端使用、常用命令、文件权限与路径操作。/ Minimum Linux command-line knowledge required for the course, including terminal usage, essential commands, file permissions, and path operations. |
 
@@ -22,7 +23,8 @@
 
 Please select the setup guide corresponding to your computer system:
 
-- **Windows** → [`Setup-Guide-Windows.md`](Setup-Guide-Windows.md)
+- **Windows (VirtualBox 虚拟机 / VirtualBox VM)** → [`Setup-Guide-Windows.md`](Setup-Guide-Windows.md)
+- **Windows (WSL)** → [`Setup-Guide-Windows-WSL.md`](Setup-Guide-Windows-WSL.md)
 - **Mac (Apple Silicon / M 芯片)** → [`Setup-Guide-Mac-MChip.md`](Setup-Guide-Mac-MChip.md)
 
 如果你是第一次使用 Linux，建议在安装完成后阅读 [`Linux-Basics.md`](Linux-Basics.md) 以熟悉基本的命令行操作。
