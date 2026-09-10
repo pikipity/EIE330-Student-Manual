@@ -5,6 +5,9 @@
 >
 > 如果你使用的是 **Mac (Apple Silicon / M 芯片)**，请参考另一份文档：`Setup-Guide-Mac-MChip.md`。
 > If you are using a **Mac (Apple Silicon / M-chip)**, please refer to the other document: `Setup-Guide-Mac-MChip.md`.
+>
+> 如果你不想安装 VirtualBox，也可以使用 WSL 方案：`Setup-Guide-Windows-WSL.md`。
+> If you don't want to install VirtualBox, you can also use the WSL approach: `Setup-Guide-Windows-WSL.md`.
 
 ---
 
