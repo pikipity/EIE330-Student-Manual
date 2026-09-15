@@ -443,6 +443,59 @@ sudo reboot
 sudo apt --fix-broken install -y
 ```
 
+### Q5: 启动虚拟机时报错 "Error in supR3HardenedWinReSpawn" / "VERR_INVALID_NAME (-104)"
+
+**现象 / Symptom**：启动虚拟机时弹出错误框（An error dialog pops up when starting the VM）：
+
+```
+VirtualBox - Error in supR3HardenedWinReSpawn
+Error relaunching VirtualBox VM process: 5 ... (rc=-104)
+where: supR3HardenedWinReSpawn what: 5 VERR_INVALID_NAME (-104) - Invalid (malformed) file/path name.
+```
+
+**原因 / Cause**：最常见的原因是电脑上的**游戏反作弊 / 安全类内核驱动**（如完美世界竞技平台、腾讯 ACE、无畏契约 Vanguard、米哈游游戏反作弊、游戏加速器等）拦截了 VirtualBox 创建虚拟机进程；少数情况下也可能由虚拟机路径含中文/特殊字符、VirtualBox 加固组件损坏或杀毒软件拦截引起。
+The most common cause is that **game anti-cheat / security kernel drivers** on the host (e.g., Perfect World Arena, Tencent ACE, Riot Vanguard, miHoYo anti-cheat, game accelerator drivers) block VirtualBox from creating the VM process; in some cases it can also be caused by a VM path containing Chinese/special characters, corrupted VirtualBox hardened components, or antivirus blocking.
+
+**解决 / Solution**：
+
+1. **确认原因 / Confirm the cause**：打开虚拟机目录下的 `Logs\VBoxHardening.log`，从下往上查找（Open `Logs\VBoxHardening.log` in the VM folder and search from the bottom up）：
+   - 若看到 `supR3HardenedWinFindAdversaries: 0x0` 和 `Error -104 in supR3HardenedWinReSpawn`，说明 VirtualBox 自检通过，是外部驱动拦截了进程创建，继续第 2 步 / If you see `supR3HardenedWinFindAdversaries: 0x0` followed by `Error -104 in supR3HardenedWinReSpawn`, VirtualBox's self-check passed and an external driver is blocking the process creation — continue with step 2.
+   - 若 `supR3HardenedWinFindAdversaries: 0x…` 为**非 0** 值，说明存在杀毒软件 / DLL 注入干扰，转第 4 步中的杀毒软件方案 / If `supR3HardenedWinFindAdversaries: 0x…` is **non-zero**, it indicates antivirus / DLL injection interference — go to the antivirus item in step 4.
+2. **查找嫌疑驱动 / Find the suspect driver**：用管理员 PowerShell 运行（Run in an administrator PowerShell）：
+   ```powershell
+   Get-CimInstance Win32_SystemDriver |
+     Where-Object { $_.State -eq 'Running' -and $_.PathName -notmatch 'System32\\(drivers|DriverStore)' } |
+     Select-Object Name, DisplayName, PathName
+   ```
+   已知会导致该问题的驱动 / Drivers known to cause this issue:
+
+   | 驱动 / Driver | 来源 / Source |
+   |---|---|
+   | `MessageTransfer` | 完美世界竞技平台（CS 完美平台）/ Perfect World Arena (CS) |
+   | `ACE-BOOT` / `ACE-BASE` / `ACE-GAME`（进程 `SGuard64` / `SGuardSvc64`） | 腾讯 ACE 反作弊（腾讯系游戏）/ Tencent ACE anti-cheat (Tencent games) |
+   | `vgk` / `vgc` | 无畏契约（Riot Vanguard）/ VALORANT (Riot Vanguard) |
+   | `mhyprot2` / `HoYoKProtect` | 米哈游系游戏 / miHoYo / HoYoverse games |
+
+3. **停止并禁用驱动 / Stop and disable the driver**：完全退出对应游戏平台（包括托盘图标和后台进程），然后用管理员命令行执行（以完美平台为例）/ Fully exit the corresponding game platform (including tray icons and background processes), then run in an administrator command prompt (using Perfect World Arena as an example)：
+   ```bat
+   sc.exe stop MessageTransfer
+   sc.exe config MessageTransfer start= disabled
+   ```
+   然后**重启电脑**，再启动 VirtualBox / Then **restart the computer** and start VirtualBox again.
+   之后想恢复游戏时，执行 `sc.exe config MessageTransfer start= auto` 并重启即可 / To restore the game later, run `sc.exe config MessageTransfer start= auto` and restart.
+4. **如果没有发现反作弊驱动，或以上方法无效 / If no anti-cheat driver is found, or the above does not work**，依次尝试 / try the following in order：
+   - **纯英文路径 / Pure-English path**：如果虚拟机路径（或 Windows 用户名）含中文/特殊字符，在 VirtualBox 的 **管理 → 全局设定 → 常规** 中把"默认虚拟电脑位置"改为纯英文路径（如 `D:\VBoxVMs`），将虚拟机文件夹移动过去后，通过 **管理 → 添加** 重新注册移动后的 `.vbox` 文件 / If the VM path (or your Windows username) contains Chinese/special characters, change the "Default Machine Folder" under **File → Preferences → General** to a pure-English path (e.g., `D:\VBoxVMs`), move the VM folder there, and re-register the moved `.vbox` file via **Machine → Add**.
+   - **修复安装 / Repair installation**：以管理员身份重新运行 VirtualBox 安装包，选择"修复（Repair）"，完成后重启电脑 / Re-run the VirtualBox installer as administrator, choose "Repair", and restart the computer afterward.
+   - **杀毒/安全软件 / Antivirus / security software**：检查 360、金山毒霸、火绒等安全软件是否拦截了 VirtualBox 进程，将 VirtualBox 安装目录加入白名单，或暂时退出安全软件后再试 / Check whether security software (e.g., 360, Kingsoft, Huorong) is blocking VirtualBox processes; add the VirtualBox installation directory to its whitelist, or temporarily exit the security software and try again.
+   - 注册表 `HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Services\VBoxDrv`，将 `Start` 的值改为 `2`（自动），重启电脑 / In Registry `HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Services\VBoxDrv`, change the value of `Start` to `2` (automatic), then restart the computer.
+   - 管理员 CMD 执行 `bcdedit /set hypervisorlaunchtype off` 后重启；并检查 Windows 安全中心 → 设备安全性 → 内核隔离，关闭"内存完整性" / Run `bcdedit /set hypervisorlaunchtype off` in an administrator CMD and restart; also check Windows Security → Device security → Core isolation, and turn off "Memory integrity".
+
+**参考 / References**：
+- [GitHub - AntiCheatToggle：一键关闭游戏反作弊驱动，修复 VirtualBox 报 VERR_INVALID_NAME (-104)](https://github.com/lsxll666/AntiCheatToggle)
+- [CSDN - 解决 VirtualBox 启动报错 -104，和 CS 完美平台冲突的终极方案](https://blog.csdn.net/2403_89734293/article/details/160900870)
+- [吾爱破解 - VirtualBox 虚拟机打开报错（supR3HardenedWinReSpawn）](https://www.52pojie.cn/thread-1761453-1-1.html)
+- [keepnight - VirtualBox 中 "Invalid (malformed) file/path name" 报错解决](https://www.keepnight.com/archives/2790/)
+
 ---
 
 *祝你安装顺利，学习愉快！如有问题，请及时联系课程助教。*
